@@ -1,0 +1,18 @@
+Sonnet plugin for Harper
+Copyright 2026 Branislav Klocok
+
+This project is licensed under the Apache License, Version 2.0 (LICENSE),
+except for the files listed below.
+
+plugin/sonnet/client_p.h and plugin/sonnet/spellerplugin_p.h are copied
+unchanged from KDE Frameworks Sonnet v6.32.0 (src/core/,
+https://invent.kde.org/frameworks/sonnet). They are licensed under the
+GNU Lesser General Public License, version 2.1 or later
+(LICENSES/LGPL-2.1-or-later.txt), and keep their original copyright and
+SPDX headers.
+
+The plugin links Harper (https://github.com/Automattic/harper,
+Apache License 2.0), taken from the language plugins branch of
+https://github.com/Dronakurl/harper. "Harper" is used here only to name the
+spell checker the plugin connects to; this project is not affiliated with
+or endorsed by Automattic.
