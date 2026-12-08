@@ -70,10 +70,11 @@ rates as more reliable. To remove the plugin, delete `sonnet_harper.so` and
 
 ## Things to know
 
-- Each application that checks spelling loads its own copy of every language it uses. With the
-  Slovak plugin KWrite took about 110 MB more than with Hunspell (measured 7 December 2026). The
-  first word waits about 0.3 seconds; the very first start after installing a plugin takes about
-  4 seconds while the module is compiled.
+- Each application that checks spelling loads its own copy of every language it uses, and with
+  automatic language detection that usually means English as well as your language. With Slovak
+  and English, KWrite took about 170 to 210 MB more than with Hunspell (measured 7 December
+  2026, see #3). The first word waits about 0.3 seconds; the very first start after installing a
+  plugin takes about 4 seconds while the module is compiled.
 - Sonnet has no public interface for plugins. `plugin/sonnet/` holds copies of its private
   headers from v6.32.0, and the plugin depends on them. KDE Frameworks 6.32 changed these
   functions to take `QStringView`, and a plugin built against the 6.31 headers stopped loading
