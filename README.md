@@ -29,18 +29,22 @@ Sonnet asks about one word at a time, so this gives spelling only, not grammar.
 
 ## Requirements
 
-- KDE Frameworks 6.32 or newer (`kf6-sonnet`), Qt 6, CMake, a C++17 compiler
-- Rust 1.88 or newer (edition 2024)
-- the language plugins you want, for example `harper-sk.wasm`. It has no release yet; build it
-  from `plugin/` in sk-spell/harper-sk.
+- KDE Frameworks 6.32 (`kf6-sonnet`); for a newer version see "Things to know"
+- Qt 6 with its development files (`qt6-base-devel` on openSUSE, `qt6-base-dev` on Debian and
+  Ubuntu), CMake, a C++17 compiler
+- Rust 1.88 or newer (edition 2024); the first `cargo build` downloads Harper and the other
+  crates, so it needs network access
+- the language plugins you want, for example `harper-sk.wasm` for Slovak from the
+  [plugin-v0.1.0](https://github.com/sk-spell/harper-sk/releases/tag/plugin-v0.1.0) release of
+  sk-spell/harper-sk
 
 Harper is taken from Dronakurl's branch at a fixed revision (see `Cargo.toml`). Use language
-plugins built against the same revision of the plugin API.
+plugins built against the same revision of the plugin API; `harper-sk.wasm` 0.1.0 is.
 
 ## Build and test
 
 ```sh
-cargo build --release
+cargo build --release --locked
 cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
@@ -51,7 +55,8 @@ HARPER_SONNET_PLUGIN_DIR="$t/plugins" XDG_CACHE_HOME="$t/cache" \
 ```
 
 `cargo test --release` runs the Rust tests; the Slovak test is skipped when `harper-sk.wasm` is
-not found.
+not found. `cargo run --release --example suggest -- en_US hous` shows what the plugin answers for
+a word.
 
 ## Install for one user
 
@@ -62,11 +67,20 @@ echo 'export QT_PLUGIN_PATH=$HOME/.local/lib64/plugins${QT_PLUGIN_PATH:+:$QT_PLU
   > ~/.config/plasma-workspace/env/harper-sonnet.sh
 mkdir -p ~/.config/harper/plugins && cp harper-sk.wasm ~/.config/harper/plugins/
 kwriteconfig6 --file KDE/Sonnet.conf --group General --key defaultClient Harper
+
+install -D -m 755 build/harper-sonnet-check ~/.local/bin/harper-sonnet-check
+mkdir -p ~/.config/autostart
+printf '[Desktop Entry]\nType=Application\nName=Harper Sonnet plugin check\nExec=%s --notify\nNoDisplay=true\n' \
+  ~/.local/bin/harper-sonnet-check > ~/.config/autostart/harper-sonnet-check.desktop
 ```
 
 Then log out and back in. Without `defaultClient=Harper` Sonnet keeps using Hunspell, which it
-rates as more reliable. To remove the plugin, delete `sonnet_harper.so` and
-`harper-sonnet.sh` and the `defaultClient` line in `~/.config/KDE/Sonnet.conf`.
+rates as more reliable. The last three commands are optional: at every login
+`harper-sonnet-check` tries to load the plugin and shows a notification when it no longer loads
+(see "Things to know").
+
+To remove the plugin, delete `sonnet_harper.so`, `harper-sonnet.sh`, `harper-sonnet-check` and
+`harper-sonnet-check.desktop` and the `defaultClient` line in `~/.config/KDE/Sonnet.conf`.
 
 ## Things to know
 
@@ -79,9 +93,12 @@ rates as more reliable. To remove the plugin, delete `sonnet_harper.so` and
   headers from v6.32.0, and the plugin depends on them. KDE Frameworks 6.32 changed these
   functions to take `QStringView`, and a plugin built against the 6.31 headers stopped loading
   without any message: Sonnet simply went back to Hunspell. **After every `kf6-sonnet` update, run
-  `plugintest` against the installed `sonnet_harper.so`**, and rebuild with new headers if it
-  fails.
-- English suggestions are weaker than Hunspell's for now: at most three, without ranking.
+  `harper-sonnet-check`** (or let it run at login, see above). When it fails, copy the headers
+  from the new Sonnet tag into `plugin/sonnet/`, update `SONNET_HEADERS_VERSION` in
+  `plugin/CMakeLists.txt` and rebuild. CMake warns when the installed Sonnet differs from the
+  headers.
+- English suggestions come from Harper, up to ten per word. Hunspell sometimes puts
+  the intended word higher.
 
 ## License
 
