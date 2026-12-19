@@ -97,6 +97,63 @@ fn plugin_path(id: &str) -> Option<PathBuf> {
     Some(plugin_dir()?.join(format!("harper-{id}.wasm")))
 }
 
+/// The languages Sonnet has trigram models for (`sonnet/data/trigrams/` in
+/// KDE Frameworks 6.33). Sonnet guesses these from the text itself; for any
+/// other code its guesser asks every speller, which would load that Harper
+/// language into every KDE application. Only these codes are offered.
+const SONNET_TRIGRAM_CODES: &[&str] = &[
+    "af_ZA", "ar_EG", "az_AZ", "bg_BG", "ca_ES", "cs_CZ", "cy_GB", "da_DK", "de_DE", "el_GR",
+    "en_US", "eo", "es_ES", "et_EE", "eu_ES", "fa_IR", "fi_FI", "fil_PH", "fr_FR", "fy_NL",
+    "ha_NG", "hi_IN", "hr_HR", "hu_HU", "id_ID", "is_IS", "it_IT", "ja_JP", "ka_GE", "kk_KZ",
+    "ko_KR", "ky_KG", "lfn", "lo_LA", "lt_LT", "lv_LV", "mk_MK", "ml_IN", "mn_MN", "nb_NO",
+    "ne_NP", "nl_NL", "nr_ZA", "pl_PL", "ps_AF", "pt_BR", "pt_PT", "ro_RO", "ru_RU", "sk_SK",
+    "sl_SI", "so_SO", "sq_AL", "sr_RS", "ss_ZA", "st_ZA", "sv_SE", "sw_TZ", "th_TH", "tn_ZA",
+    "tok", "tr_TR", "ts_ZA", "tt_RU", "uk_UA", "ur_PK", "uz_UZ", "ve_ZA", "vi_VN", "xh_ZA",
+    "zu_ZA",
+];
+
+/// Ids of the installed language plugins (`harper-<id>.wasm`), sorted.
+fn installed_plugin_ids() -> Vec<String> {
+    let Some(dir) = plugin_dir() else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.path().is_file())
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let id = name.strip_prefix("harper-")?.strip_suffix(".wasm")?;
+            (!id.is_empty() && id.chars().all(|c| c.is_ascii_alphabetic()))
+                .then(|| id.to_ascii_lowercase())
+        })
+        .collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// The Sonnet codes to offer: American English, which Harper has built in,
+/// and for every installed plugin each trigram code of its language
+/// (`pt` gives `pt_BR` and `pt_PT`, `eo` gives `eo`). Other English variants
+/// stay with Hunspell, see [`SONNET_TRIGRAM_CODES`].
+fn offered_codes(installed: &[String]) -> Vec<String> {
+    let mut codes = vec!["en_US".to_string()];
+    for id in installed {
+        if id == "en" {
+            continue;
+        }
+        for code in SONNET_TRIGRAM_CODES {
+            if code.split('_').next() == Some(id.as_str()) && !codes.iter().any(|c| c == code) {
+                codes.push((*code).to_string());
+            }
+        }
+    }
+    codes
+}
+
 /// One WebAssembly engine per process, started with the first plugin language.
 static HOST: LazyLock<Option<PluginHost>> = LazyLock::new(|| match PluginHost::new() {
     Ok(host) => Some(host),
@@ -598,6 +655,28 @@ pub unsafe extern "C" fn harper_sonnet_has_language(language: *const c_char) -> 
     })
 }
 
+/// The Sonnet language codes this plugin offers, one per line (free with
+/// [`harper_sonnet_string_free`]): `en_US` and the trigram codes of every
+/// installed language plugin. Loads nothing. `out_len` receives the length.
+///
+/// # Safety
+/// `out_len` must be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn harper_sonnet_languages(out_len: *mut usize) -> *mut u8 {
+    if out_len.is_null() {
+        return std::ptr::null_mut();
+    }
+    unsafe { *out_len = 0 };
+    let text = guarded(String::new(), || {
+        offered_codes(&installed_plugin_ids()).join("\n")
+    });
+    let mut bytes = text.into_bytes().into_boxed_slice();
+    unsafe { *out_len = bytes.len() };
+    let ptr = bytes.as_mut_ptr();
+    std::mem::forget(bytes);
+    ptr
+}
+
 /// # Safety
 /// `speller` must come from [`harper_sonnet_new`] and not be freed yet.
 #[unsafe(no_mangle)]
@@ -778,6 +857,45 @@ mod tests {
         let sk = user_dict_path("sk").unwrap();
         assert!(en.ends_with("harper-ls/dictionary.txt"), "{en:?}");
         assert!(sk.ends_with("harper-ls/dictionary-sk.txt"), "{sk:?}");
+    }
+
+    #[test]
+    fn offered_codes_follow_sonnet_trigrams() {
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(offered_codes(&[]), ["en_US"]);
+        assert_eq!(offered_codes(&ids(&["sk"])), ["en_US", "sk_SK"]);
+        assert_eq!(
+            offered_codes(&ids(&["de", "pl", "pt", "sk"])),
+            ["en_US", "de_DE", "pl_PL", "pt_BR", "pt_PT", "sk_SK"]
+        );
+        // A language without a trigram model is not offered, English is not doubled.
+        assert_eq!(offered_codes(&ids(&["en", "xx"])), ["en_US"]);
+        assert_eq!(offered_codes(&ids(&["eo"])), ["en_US", "eo"]);
+    }
+
+    #[test]
+    fn installed_plugins_are_read_from_the_directory() {
+        let dir = std::env::temp_dir().join(format!("harper-sonnet-ids-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in [
+            "harper-sk.wasm",
+            "harper-pt.wasm",
+            "echo.wasm",
+            "harper-.wasm",
+            "harper-sk.txt",
+        ] {
+            std::fs::write(dir.join(name), b"").unwrap();
+        }
+        // SAFETY: only this test reads HARPER_SONNET_PLUGIN_DIR while it is set to a new directory.
+        let before = std::env::var_os("HARPER_SONNET_PLUGIN_DIR");
+        unsafe { std::env::set_var("HARPER_SONNET_PLUGIN_DIR", &dir) };
+        let ids = installed_plugin_ids();
+        match before {
+            Some(v) => unsafe { std::env::set_var("HARPER_SONNET_PLUGIN_DIR", v) },
+            None => unsafe { std::env::remove_var("HARPER_SONNET_PLUGIN_DIR") },
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(ids, ["pt", "sk"]);
     }
 
     #[test]

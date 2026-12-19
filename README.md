@@ -18,7 +18,8 @@ language plugins, which so far exist only on Dronakurl's branch
 - Plugins are read from the same directory `harper-ls` uses, `~/.config/harper/plugins/`
   (`$XDG_CONFIG_HOME/harper/plugins`, or `HARPER_SONNET_PLUGIN_DIR`). The compiled module is
   cached in `~/.cache/harper/plugins/`. Sonnet offers a language only when its plugin is
-  installed.
+  installed, under each code Sonnet has a language model for (`harper-pt.wasm` gives `pt_BR` and
+  `pt_PT`); English is offered as `en_US`, the other English variants stay with Hunspell.
 - Words added to the personal dictionary go to the `harper-ls` user dictionary
   (`~/.config/harper-ls/dictionary.txt` for English, `dictionary-<language>.txt` for the others),
   so they are shared with `harper-ls`.
