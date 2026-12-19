@@ -16,3 +16,8 @@ Apache License 2.0), taken from the language plugins branch of
 https://github.com/Dronakurl/harper. "Harper" is used here only to name the
 spell checker the plugin connects to; this project is not affiliated with
 or endorsed by Automattic.
+
+The built plugin (sonnet_harper.so) also links the Rust crates listed in
+THIRD-PARTY-LICENSES, together with their license texts. That file is
+generated from Cargo.lock by scripts/third-party-licenses.py; anyone who
+distributes the built plugin should ship it along with this NOTICE.
