@@ -16,17 +16,18 @@ find_package(Qt6 REQUIRED COMPONENTS Core)
 # vendored private headers declare.
 find_library(SONNET_CORE_LIBRARY NAMES KF6SonnetCore libKF6SonnetCore.so.6 REQUIRED)
 
-# The headers in sonnet/ are copies of Sonnet's private headers from this
-# version. Sonnet does not keep them stable (KF 6.32 changed isCorrect and
-# suggest to QStringView), so building against another version may give a
-# plugin that does not load. Update the copies from that Sonnet tag first.
-set(SONNET_HEADERS_VERSION "6.32")
+# The headers in sonnet/ are copies of Sonnet's private headers. Sonnet does
+# not keep them stable (KF 6.32 changed isCorrect and suggest to QStringView),
+# so building against another version may give a plugin that does not load.
+# These are the Sonnet versions whose headers are identical to the copies;
+# for any other version compare the headers of that Sonnet tag first.
+set(SONNET_HEADERS_VERSIONS "6.32" "6.33")
 get_filename_component(_sonnet_real "${SONNET_CORE_LIBRARY}" REALPATH)
 if(_sonnet_real MATCHES "\\.so\\.([0-9]+\\.[0-9]+)")
     set(SONNET_RUNTIME_VERSION "${CMAKE_MATCH_1}")
-    if(NOT SONNET_RUNTIME_VERSION VERSION_EQUAL SONNET_HEADERS_VERSION)
-        message(WARNING "Installed Sonnet is ${SONNET_RUNTIME_VERSION}, the headers in plugin/sonnet/ are from "
-                        "${SONNET_HEADERS_VERSION}. The plugin may not load; check it with plugintest or "
+    if(NOT SONNET_RUNTIME_VERSION IN_LIST SONNET_HEADERS_VERSIONS)
+        message(WARNING "Installed Sonnet is ${SONNET_RUNTIME_VERSION}, the headers in plugin/sonnet/ are checked "
+                        "for ${SONNET_HEADERS_VERSIONS}. The plugin may not load; check it with plugintest or "
                         "harper-sonnet-check after building.")
     else()
         message(STATUS "Sonnet ${SONNET_RUNTIME_VERSION} matches the headers in plugin/sonnet/")
