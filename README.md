@@ -35,11 +35,11 @@ Sonnet asks about one word at a time, so this gives spelling only, not grammar.
 - Rust 1.88 or newer (edition 2024); the first `cargo build` downloads Harper and the other
   crates, so it needs network access
 - the language plugins you want, for example `harper-sk.wasm` for Slovak from the
-  [plugin-v0.1.0](https://github.com/sk-spell/harper-sk/releases/tag/plugin-v0.1.0) release of
+  [latest plugin release](https://github.com/sk-spell/harper-sk/releases/latest) of
   sk-spell/harper-sk
 
 Harper is taken from Dronakurl's branch at a fixed revision (see `Cargo.toml`). Use language
-plugins built against the same revision of the plugin API; `harper-sk.wasm` 0.1.0 is.
+plugins built for the same version of the plugin interface; `harper-sk.wasm` 0.1.0 to 0.3.0 are.
 
 ## Build and test
 
