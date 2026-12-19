@@ -53,6 +53,20 @@ add_executable(plugintest test/plugintest.cpp)
 target_include_directories(plugintest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/sonnet)
 target_link_libraries(plugintest PRIVATE Qt6::Core ${SONNET_CORE_LIBRARY})
 
+# ctest runs plugintest with its own personal dictionary and cache in the
+# build directory. It needs harper-sk.wasm; without it the test is skipped.
+enable_testing()
+set(HARPER_SONNET_TEST_PLUGIN_DIR "$ENV{HOME}/.config/harper/plugins"
+    CACHE PATH "Directory with harper-sk.wasm for ctest")
+set(_test_home "${CMAKE_CURRENT_BINARY_DIR}/test-home")
+add_test(NAME plugintest-clean COMMAND ${CMAKE_COMMAND} -E rm -rf "${_test_home}")
+set_tests_properties(plugintest-clean PROPERTIES FIXTURES_SETUP clean_home)
+add_test(NAME plugintest COMMAND plugintest $<TARGET_FILE:sonnet_harper>)
+set_tests_properties(plugintest PROPERTIES
+    FIXTURES_REQUIRED clean_home
+    SKIP_RETURN_CODE 77
+    ENVIRONMENT "HARPER_SONNET_PLUGIN_DIR=${HARPER_SONNET_TEST_PLUGIN_DIR};HARPER_SONNET_USER_DICT=${_test_home}/dictionary.txt;XDG_CACHE_HOME=${_test_home}/cache")
+
 # Login check: does the installed plugin still load after a KDE Frameworks
 # update? Shows a notification when not (see README).
 add_executable(harper-sonnet-check test/check.cpp)

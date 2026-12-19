@@ -54,6 +54,10 @@ HARPER_SONNET_PLUGIN_DIR="$t/plugins" XDG_CACHE_HOME="$t/cache" \
   ./build/plugintest "$PWD/build/sonnet_harper.so"
 ```
 
+`ctest --test-dir build` runs the same test with its own personal dictionary and cache in the build
+directory and takes `harper-sk.wasm` from `~/.config/harper/plugins` (set
+`-DHARPER_SONNET_TEST_PLUGIN_DIR=<dir>` for another directory); without the plugin it is skipped.
+
 `cargo test --release` runs the Rust tests; the Slovak test is skipped when `harper-sk.wasm` is
 not found. `cargo run --release --example suggest -- en_US hous` shows what the plugin answers for
 a word.
