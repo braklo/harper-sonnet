@@ -5,7 +5,10 @@
 #include "spellerplugin_p.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
 #include <QPluginLoader>
 #include <QThread>
 #include <cstdio>
@@ -36,8 +39,12 @@ int main(int argc, char **argv)
         return 1;
     }
     expect(client->name() == QLatin1String("Harper"), "name is Harper");
-    expect(client->languages().contains(QStringLiteral("sk_SK")), "offers sk_SK");
     std::printf("languages: %s\n", qPrintable(client->languages().join(QStringLiteral(", "))));
+    if (!client->languages().contains(QStringLiteral("sk_SK"))) {
+        // Exit code 77 = skipped (CTest SKIP_RETURN_CODE).
+        std::printf("SKIP: no harper-sk.wasm in the plugin directory (HARPER_SONNET_PLUGIN_DIR)\n");
+        return 77;
+    }
 
     Sonnet::SpellerPlugin *sk = client->createSpeller(QStringLiteral("sk_SK"));
     expect(sk != nullptr, "creates sk_SK speller");
@@ -69,6 +76,13 @@ int main(int argc, char **argv)
 
     expect(sk->addToPersonal(QStringLiteral("Klocokovci")), "addToPersonal");
     expect(sk->isCorrect(QStringLiteral("Klocokovci")), "personal word accepted");
+
+    // Stored where harper-ls reads it: dictionary-sk.txt next to the base name.
+    const QFileInfo base(qEnvironmentVariable("HARPER_SONNET_USER_DICT"));
+    QFile stored(base.dir().filePath(base.completeBaseName() + QStringLiteral("-sk.") + base.suffix()));
+    const bool opened = stored.open(QIODevice::ReadOnly | QIODevice::Text);
+    expect(opened && QString::fromUtf8(stored.readAll()).split(QLatin1Char('\n')).contains(QStringLiteral("Klocokovci")),
+           "personal word written to the harper-ls dictionary for sk");
 
     delete sk;
     std::printf("%s\n", failures ? "FAILED" : "ALL OK");

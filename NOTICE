@@ -6,7 +6,7 @@ except for the files listed below.
 
 plugin/sonnet/client_p.h and plugin/sonnet/spellerplugin_p.h are copied
 unchanged from KDE Frameworks Sonnet v6.32.0 (src/core/,
-https://invent.kde.org/frameworks/sonnet). They are licensed under the
+https://invent.kde.org/frameworks/sonnet); they are identical in v6.33.0. They are licensed under the
 GNU Lesser General Public License, version 2.1 or later
 (LICENSES/LGPL-2.1-or-later.txt), and keep their original copyright and
 SPDX headers.

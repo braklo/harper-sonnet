@@ -29,17 +29,17 @@ Sonnet asks about one word at a time, so this gives spelling only, not grammar.
 
 ## Requirements
 
-- KDE Frameworks 6.32 (`kf6-sonnet`); for a newer version see "Things to know"
+- KDE Frameworks 6.32 or 6.33 (`kf6-sonnet`); for a newer version see "Things to know"
 - Qt 6 with its development files (`qt6-base-devel` on openSUSE, `qt6-base-dev` on Debian and
   Ubuntu), CMake, a C++17 compiler
 - Rust 1.88 or newer (edition 2024); the first `cargo build` downloads Harper and the other
   crates, so it needs network access
 - the language plugins you want, for example `harper-sk.wasm` for Slovak from the
-  [plugin-v0.1.0](https://github.com/sk-spell/harper-sk/releases/tag/plugin-v0.1.0) release of
+  [latest plugin release](https://github.com/sk-spell/harper-sk/releases/latest) of
   sk-spell/harper-sk
 
 Harper is taken from Dronakurl's branch at a fixed revision (see `Cargo.toml`). Use language
-plugins built against the same revision of the plugin API; `harper-sk.wasm` 0.1.0 is.
+plugins built for the same version of the plugin interface; `harper-sk.wasm` 0.1.0 to 0.3.0 are.
 
 ## Build and test
 
@@ -53,6 +53,10 @@ HARPER_SONNET_PLUGIN_DIR="$t/plugins" XDG_CACHE_HOME="$t/cache" \
   HARPER_SONNET_USER_DICT="$t/dictionary.txt" \
   ./build/plugintest "$PWD/build/sonnet_harper.so"
 ```
+
+`ctest --test-dir build` runs the same test with its own personal dictionary and cache in the build
+directory and takes `harper-sk.wasm` from `~/.config/harper/plugins` (set
+`-DHARPER_SONNET_TEST_PLUGIN_DIR=<dir>` for another directory); without the plugin it is skipped.
 
 `cargo test --release` runs the Rust tests; the Slovak test is skipped when `harper-sk.wasm` is
 not found. `cargo run --release --example suggest -- en_US hous` shows what the plugin answers for
@@ -92,12 +96,12 @@ To remove the plugin, delete `sonnet_harper.so`, `harper-sonnet.sh`, `harper-son
   first word waits about 0.3 seconds; the very first start after installing a
   plugin takes about 4 seconds while the module is compiled.
 - Sonnet has no public interface for plugins. `plugin/sonnet/` holds copies of its private
-  headers from v6.32.0, and the plugin depends on them. KDE Frameworks 6.32 changed these
+  headers from v6.32.0 (identical in v6.33.0), and the plugin depends on them. KDE Frameworks 6.32 changed these
   functions to take `QStringView`, and a plugin built against the 6.31 headers stopped loading
   without any message: Sonnet simply went back to Hunspell. **After every `kf6-sonnet` update, run
   `harper-sonnet-check`** (or let it run at login, see above). When it fails, copy the headers
-  from the new Sonnet tag into `plugin/sonnet/`, update `SONNET_HEADERS_VERSION` in
-  `plugin/CMakeLists.txt` and rebuild. CMake warns when the installed Sonnet differs from the
+  from the new Sonnet tag into `plugin/sonnet/`, add the version to `SONNET_HEADERS_VERSIONS`
+  in `plugin/CMakeLists.txt` and rebuild. CMake warns when the installed Sonnet differs from the
   headers.
 - English suggestions come from Harper, up to ten per word. Hunspell sometimes puts
   the intended word higher.

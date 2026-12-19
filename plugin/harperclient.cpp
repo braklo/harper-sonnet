@@ -2,6 +2,8 @@
 #include "harperclient.h"
 #include "harperdict.h"
 
+Q_LOGGING_CATEGORY(SONNET_HARPER, "kf.sonnet.clients.harper", QtWarningMsg)
+
 HarperClient::HarperClient(QObject *parent)
     : Client(parent)
 {
@@ -20,6 +22,7 @@ QStringList HarperClient::languages() const
             offered << QString::fromLatin1(code);
         }
     }
+    qCDebug(SONNET_HARPER) << "Offered languages:" << offered;
     return offered;
 }
 
@@ -27,7 +30,9 @@ Sonnet::SpellerPlugin *HarperClient::createSpeller(const QString &language)
 {
     HarperSpeller *speller = harper_sonnet_new(language.toUtf8().constData());
     if (!speller) {
+        qCDebug(SONNET_HARPER) << "No speller for" << language;
         return nullptr;
     }
+    qCDebug(SONNET_HARPER) << "Created speller for" << language;
     return new HarperDict(language, speller);
 }

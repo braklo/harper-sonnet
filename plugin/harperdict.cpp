@@ -15,7 +15,9 @@ HarperDict::~HarperDict()
 bool HarperDict::isCorrect(QStringView word) const
 {
     const QByteArray utf8 = word.toUtf8();
-    return harper_sonnet_is_correct(m_speller, reinterpret_cast<const uint8_t *>(utf8.constData()), utf8.size()) != 0;
+    const bool result = harper_sonnet_is_correct(m_speller, reinterpret_cast<const uint8_t *>(utf8.constData()), utf8.size()) != 0;
+    qCDebug(SONNET_HARPER) << "isCorrect" << language() << word << "result:" << result;
+    return result;
 }
 
 QStringList HarperDict::suggest(QStringView word) const
@@ -24,11 +26,14 @@ QStringList HarperDict::suggest(QStringView word) const
     size_t len = 0;
     uint8_t *out = harper_sonnet_suggest(m_speller, reinterpret_cast<const uint8_t *>(utf8.constData()), utf8.size(), &len);
     if (!out) {
+        qCDebug(SONNET_HARPER) << "suggest" << language() << word << "no suggestions";
         return {};
     }
     const QString joined = QString::fromUtf8(reinterpret_cast<const char *>(out), qsizetype(len));
     harper_sonnet_string_free(out, len);
-    return joined.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    const QStringList suggestions = joined.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    qCDebug(SONNET_HARPER) << "suggest" << language() << word << suggestions;
+    return suggestions;
 }
 
 bool HarperDict::storeReplacement(const QString &bad, const QString &good)
@@ -41,7 +46,11 @@ bool HarperDict::storeReplacement(const QString &bad, const QString &good)
 bool HarperDict::addToPersonal(const QString &word)
 {
     const QByteArray utf8 = word.toUtf8();
-    return harper_sonnet_add_personal(m_speller, reinterpret_cast<const uint8_t *>(utf8.constData()), utf8.size()) != 0;
+    const bool stored = harper_sonnet_add_personal(m_speller, reinterpret_cast<const uint8_t *>(utf8.constData()), utf8.size()) != 0;
+    if (!stored) {
+        qCWarning(SONNET_HARPER) << "Could not store" << word << "in the personal dictionary for" << language();
+    }
+    return stored;
 }
 
 bool HarperDict::addToSession(const QString &word)

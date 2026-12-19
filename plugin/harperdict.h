@@ -5,6 +5,11 @@
 #include "harper_sonnet.h"
 #include "spellerplugin_p.h"
 
+#include <QLoggingCategory>
+
+// Same scheme as Sonnet's own backends (kf.sonnet.clients.hunspell).
+Q_DECLARE_LOGGING_CATEGORY(SONNET_HARPER)
+
 class HarperDict : public Sonnet::SpellerPlugin
 {
 public:
