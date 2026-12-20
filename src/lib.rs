@@ -114,9 +114,11 @@ const SONNET_TRIGRAM_CODES: &[&str] = &[
 
 /// Ids of the installed language plugins (`harper-<id>.wasm`), sorted.
 fn installed_plugin_ids() -> Vec<String> {
-    let Some(dir) = plugin_dir() else {
-        return Vec::new();
-    };
+    plugin_dir().map_or_else(Vec::new, |dir| plugin_ids_in(&dir))
+}
+
+/// Ids of the language plugins (`harper-<id>.wasm`) in `dir`, sorted.
+fn plugin_ids_in(dir: &std::path::Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -886,14 +888,9 @@ mod tests {
         ] {
             std::fs::write(dir.join(name), b"").unwrap();
         }
-        // SAFETY: only this test reads HARPER_SONNET_PLUGIN_DIR while it is set to a new directory.
-        let before = std::env::var_os("HARPER_SONNET_PLUGIN_DIR");
-        unsafe { std::env::set_var("HARPER_SONNET_PLUGIN_DIR", &dir) };
-        let ids = installed_plugin_ids();
-        match before {
-            Some(v) => unsafe { std::env::set_var("HARPER_SONNET_PLUGIN_DIR", v) },
-            None => unsafe { std::env::remove_var("HARPER_SONNET_PLUGIN_DIR") },
-        }
+        // Not through HARPER_SONNET_PLUGIN_DIR: the variable is shared by the tests running at
+        // the same time, and the Slovak tests would load the empty harper-sk.wasm from here.
+        let ids = plugin_ids_in(&dir);
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(ids, ["pt", "sk"]);
     }
