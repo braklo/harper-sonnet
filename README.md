@@ -70,7 +70,6 @@ mkdir -p ~/.config/plasma-workspace/env
 echo 'export QT_PLUGIN_PATH=$HOME/.local/lib64/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}' \
   > ~/.config/plasma-workspace/env/harper-sonnet.sh
 mkdir -p ~/.config/harper/plugins && cp harper-sk.wasm ~/.config/harper/plugins/
-kwriteconfig6 --file KDE/Sonnet.conf --group General --key defaultClient Harper
 
 install -D -m 755 build/harper-sonnet-check ~/.local/bin/harper-sonnet-check
 mkdir -p ~/.config/autostart
@@ -78,13 +77,15 @@ printf '[Desktop Entry]\nType=Application\nName=Harper Sonnet plugin check\nExec
   ~/.local/bin/harper-sonnet-check > ~/.config/autostart/harper-sonnet-check.desktop
 ```
 
-Then log out and back in. Without `defaultClient=Harper` Sonnet keeps using Hunspell, which it
-rates as more reliable. The last three commands are optional: at every login
+Then log out and back in. Sonnet then uses Harper for English and for every language with a
+plugin, because Harper rates itself above Hunspell. To keep Hunspell, set `defaultClient` to
+`Hunspell`: `kwriteconfig6 --file KDE/Sonnet.conf --group General --key defaultClient Hunspell`.
+The last three commands are optional: at every login
 `harper-sonnet-check` tries to load the plugin and shows a notification when it no longer loads
 (see "Things to know").
 
 To remove the plugin, delete `sonnet_harper.so`, `harper-sonnet.sh`, `harper-sonnet-check` and
-`harper-sonnet-check.desktop` and the `defaultClient` line in `~/.config/KDE/Sonnet.conf`.
+`harper-sonnet-check.desktop`.
 
 ## Things to know
 

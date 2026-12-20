@@ -12,11 +12,12 @@ class HarperClient : public Sonnet::Client
 public:
     explicit HarperClient(QObject *parent = nullptr);
 
-    // Below Hunspell (40): Harper is used only when chosen explicitly with
-    // defaultClient=Harper in ~/.config/KDE/Sonnet.conf (ADR-0016).
+    // Above Hunspell (40) and below Voikko (50): without defaultClient in
+    // ~/.config/KDE/Sonnet.conf, Sonnet uses Harper for every language it
+    // offers. defaultClient=Hunspell still picks Hunspell.
     int reliability() const override
     {
-        return 30;
+        return 45;
     }
 
     Sonnet::SpellerPlugin *createSpeller(const QString &language) override;
