@@ -88,6 +88,25 @@ The last three commands are optional: at every login
 To remove the plugin, delete `sonnet_harper.so`, `harper-sonnet.sh`, `harper-sonnet-check` and
 `harper-sonnet-check.desktop`.
 
+## Install for all users
+
+Installed into the system's Qt plugin directory, the plugin needs no `QT_PLUGIN_PATH` setting
+(`qtpaths6 --plugin-dir` prints the directory, `/usr/lib64/qt6/plugins` on openSUSE):
+
+```sh
+sudo install -D -m 755 build/sonnet_harper.so "$(qtpaths6 --plugin-dir)/kf6/sonnet/sonnet_harper.so"
+sudo install -D -m 755 build/harper-sonnet-check /usr/local/bin/harper-sonnet-check
+```
+
+Each user still puts the language plugins into `~/.config/harper/plugins/` and sets
+`defaultClient=Harper` as above. A package manager replaces the plugin when KDE Frameworks are
+updated; installed by hand, it has to be rebuilt after each `kf6-sonnet` update (see "Things to
+know"). To remove it, delete the two files.
+
+A binary package of the plugin must carry `LICENSE`, `LICENSES/`, `NOTICE` and
+`THIRD-PARTY-LICENSES`. Whenever `Cargo.lock` changes, run `cargo fetch --locked` and regenerate
+the last one with `scripts/third-party-licenses.py > THIRD-PARTY-LICENSES`.
+
 ## Things to know
 
 - Each application that checks spelling loads its own copy of every language it uses, and with
@@ -112,4 +131,5 @@ To remove the plugin, delete `sonnet_harper.so`, `harper-sonnet.sh`, `harper-son
 
 Apache License 2.0 (`LICENSE`), except `plugin/sonnet/client_p.h` and
 `plugin/sonnet/spellerplugin_p.h`, which come from KDE Sonnet and are under the GNU Lesser General
-Public License 2.1 or later (`LICENSES/LGPL-2.1-or-later.txt`). Details in `NOTICE`.
+Public License 2.1 or later (`LICENSES/LGPL-2.1-or-later.txt`). Details in `NOTICE`. The built
+plugin also contains the Rust crates listed with their licenses in `THIRD-PARTY-LICENSES`.
