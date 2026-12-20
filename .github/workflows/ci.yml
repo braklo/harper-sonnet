@@ -1,0 +1,61 @@
+# Build the Rust core and the Sonnet plugin, run the Rust tests and plugintest (ctest) with the
+# Slovak language plugin from the latest sk-spell/harper-sk release.
+# openSUSE Tumbleweed because it ships KDE Frameworks 6 (libKF6SonnetCore6) and a current Rust.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: opensuse/tumbleweed
+    steps:
+      - name: Install build dependencies
+        run: |
+          zypper --non-interactive refresh
+          zypper --non-interactive install --no-recommends \
+            cargo cmake gcc-c++ git tar gzip curl qt6-base-devel libKF6SonnetCore6
+
+      - uses: actions/checkout@v4
+
+      - name: Download the Slovak language plugin
+        run: |
+          mkdir -p "$RUNNER_TEMP/plugins"
+          curl -fsSL -o "$RUNNER_TEMP/plugins/harper-sk.wasm" \
+            https://github.com/sk-spell/harper-sk/releases/latest/download/harper-sk.wasm
+          ls -l "$RUNNER_TEMP/plugins"
+
+      - name: Build the Rust core
+        run: cargo build --release --locked
+
+      - name: Rust tests
+        env:
+          HARPER_SONNET_PLUGIN_DIR: ${{ runner.temp }}/plugins
+          HARPER_SONNET_USER_DICT: ${{ runner.temp }}/rust-test/dictionary.txt
+          XDG_CACHE_HOME: ${{ runner.temp }}/rust-test/cache
+        run: cargo test --release --locked
+
+      - name: Build the Sonnet plugin
+        run: |
+          cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release \
+            -DHARPER_SONNET_TEST_PLUGIN_DIR="$RUNNER_TEMP/plugins"
+          cmake --build build --parallel
+
+      - name: plugintest
+        # Exit code 77 (no harper-sk.wasm) would show as skipped; here the plugin is present,
+        # so a skip is an error.
+        shell: bash
+        run: |
+          set -o pipefail
+          ctest --test-dir build --output-on-failure --no-tests=error | tee ctest.log
+          if grep -q "Skipped" ctest.log; then
+            echo "plugintest was skipped although harper-sk.wasm is present"
+            exit 1
+          fi
