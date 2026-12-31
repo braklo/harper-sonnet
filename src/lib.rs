@@ -37,6 +37,13 @@ use harper_core::{CharString, CharStringExt, Dialect, DictWordMetadata, Document
 use harper_plugin_api::{LintRequest, PluginConfig, PluginSuggestion};
 use harper_plugin_host::{LoadedPlugin, PluginHost};
 
+/// Harper's core must be linked only once. With two copies English would be checked by another
+/// version of Harper than the one the language plugins run in, without any message. Then the
+/// two `Lint` types differ and this line does not compile; see "Building against another Harper
+/// tree" in the README.
+const _: fn(&harper_plugin_api::PluginLint) -> harper_core::linting::Lint =
+    harper_plugin_api::plugin_to_lint;
+
 /// Upper bound for the per-language verdict cache before it is cleared.
 const CACHE_LIMIT: usize = 50_000;
 

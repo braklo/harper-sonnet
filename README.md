@@ -33,14 +33,14 @@ Sonnet asks about one word at a time, so this gives spelling only, not grammar.
 - KDE Frameworks 6.32 or 6.33 (`kf6-sonnet`); for a newer version see "Things to know"
 - Qt 6 with its development files (`qt6-base-devel` on openSUSE, `qt6-base-dev` on Debian and
   Ubuntu), CMake, a C++17 compiler
-- Rust 1.88 or newer (edition 2024); the first `cargo build` downloads Harper and the other
+- Rust 1.96 or newer; the first `cargo build` downloads Harper and the other
   crates, so it needs network access
 - the language plugins you want, for example `harper-sk.wasm` for Slovak from the
   [latest plugin release](https://github.com/sk-spell/harper-sk/releases/latest) of
   sk-spell/harper-sk
 
 Harper is taken from Dronakurl's branch at a fixed revision (see `Cargo.toml`). Use language
-plugins built for the same version of the plugin interface; `harper-sk.wasm` 0.1.0 to 0.3.0 are.
+plugins built for the same version of the plugin interface; `harper-sk.wasm` 0.5.0 is.
 
 ## Build and test
 
@@ -62,6 +62,28 @@ directory and takes `harper-sk.wasm` from `~/.config/harper/plugins` (set
 `cargo test --release` runs the Rust tests; the Slovak test is skipped when `harper-sk.wasm` is
 not found. `cargo run --release --example suggest -- en_US hous` shows what the plugin answers for
 a word.
+
+### Building against another Harper tree
+
+To build the plugin with your own checkout of Harper, patch all three crates and let Cargo update
+them in `Cargo.lock`, starting from the committed `Cargo.lock`:
+
+```sh
+harper=/path/to/harper
+patch='patch."https://github.com/Dronakurl/harper.git"'
+set -- --config "$patch.harper-core.path=\"$harper/harper-core\"" \
+  --config "$patch.harper-plugin-api.path=\"$harper/harper-plugin-api\"" \
+  --config "$patch.harper-plugin-host.path=\"$harper/harper-plugin-host\""
+
+git checkout -- Cargo.lock
+cargo update "$@" harper-core harper-plugin-api harper-plugin-host
+cargo build --release "$@"
+```
+
+Without `cargo update`, Cargo keeps the pinned `harper-core` for this crate whenever the version in
+your checkout differs, and says nothing. The plugin would then contain two copies of Harper and
+check English with the old one, so `src/lib.rs` does not compile in that case ("mismatched types" at
+`harper_plugin_api::plugin_to_lint`). Do not commit the `Cargo.lock` changed by the patch.
 
 ## Install for one user
 
@@ -111,11 +133,10 @@ the last one with `scripts/third-party-licenses.py > THIRD-PARTY-LICENSES`.
 
 - Each application that checks spelling loads its own copy of every language it uses, and with
   automatic language detection that usually means English as well as your language. With Slovak
-  and English, KWrite built as described here took about 235 MB more than with Hunspell (345 MB
-  against 110 MB, measured 8 December 2026, see #3). Harper keeps a second copy of its English
-  dictionary (Automattic/harper#4071); with a fix for that, the difference is about 180 MB. The
-  first word waits about 0.3 seconds; the very first start after installing a
-  plugin takes about 4 seconds while the module is compiled.
+  and English, KWrite took about 180 MB more than with Hunspell (measured 8 December 2026 with a
+  build that, like the current revision, has the fix for the second copy of Harper's English
+  dictionary, Automattic/harper#4071; see #3). The first word waits about 0.3 seconds; the very
+  first start after installing a plugin takes about 4 seconds while the module is compiled.
 - Sonnet has no public interface for plugins. `plugin/sonnet/` holds copies of its private
   headers from v6.32.0 (identical in v6.33.0), and the plugin depends on them. KDE Frameworks 6.32 changed these
   functions to take `QStringView`, and a plugin built against the 6.31 headers stopped loading
