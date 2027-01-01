@@ -40,7 +40,7 @@ Sonnet asks about one word at a time, so this gives spelling only, not grammar.
   sk-spell/harper-sk
 
 Harper is taken from Dronakurl's branch at a fixed revision (see `Cargo.toml`). Use language
-plugins built for the same version of the plugin interface; `harper-sk.wasm` 0.5.0 is.
+plugins built for the same version of the plugin interface; `harper-sk.wasm` 0.6.0 is.
 
 ## Build and test
 
